@@ -1,0 +1,32 @@
+name: Build M16Burst
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get AndroidModLoader headers
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git aml
+          HDR=$(find aml -name amlmod.h | head -n 1)
+          echo "amlmod.h found at: $HDR"
+          test -n "$HDR"
+          MODDIR=$(dirname "$HDR")        # .../mod
+          echo "AML_INC=$(realpath "$(dirname "$MODDIR")")" >> $GITHUB_ENV
+          ls "$MODDIR"
+
+      - name: Build with ndk-build
+        run: |
+          NDK="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          "$NDK/ndk-build" NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=jni/Android.mk \
+            NDK_APPLICATION_MK=jni/Application.mk \
+            AML_INC="$AML_INC"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libM16Burst
+          path: libs/arm64-v8a/libM16Burst.so
